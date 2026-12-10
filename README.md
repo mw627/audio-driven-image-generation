@@ -1,323 +1,119 @@
-Audio-Driven Image Generation System
+# Audio-Driven Image Generation
 
-An end-to-end multimodal generation system that transforms environmental audio into corresponding visual scenes through audio understanding, LLM-based prompt adaptation, and diffusion-based image synthesis.
+**Turn environmental sound into visual scenes.** This project combines audio captioning, LLM-based prompt adaptation, and Stable Diffusion in a simple Gradio application.
 
-Overview
+[中文说明](#中文说明) · [Quick start](#quick-start) · [Pipeline](#pipeline)
 
-This project implements an Audio-to-Image generation pipeline that converts environmental sounds into visual scenes.
+## Overview
 
-Given an input audio file, the system performs:
+Provide an audio file or a direct audio URL. The system describes the sound, converts that description into a visually grounded prompt, and generates three image variations.
 
-Audio Input → Audio Understanding → Scene Summarization → Visual Prompt Generation → Image Synthesis
+```text
+Audio → Audio caption (Qwen3-Omni) → Two-stage prompt adaptation (Qwen3-Next)
+      → Stable Diffusion v1.5 → 3 generated images
+```
 
-The system integrates Qwen3-Omni, an LLM-based two-stage Prompt Adapter, and Stable Diffusion v1.5 into a unified Gradio web application.
+## Features
 
+- Accepts local audio files and HTTP/HTTPS audio URLs.
+- Checks supported formats, file size, and duration; trims long audio where needed.
+- Uses Qwen3-Omni for audio captioning and a two-stage Qwen3-Next adapter for semantic compression and visual prompt creation.
+- Generates three images per request with Stable Diffusion v1.5.
+- Offers photorealistic, oil painting, watercolor, anime, and pencil sketch styles.
+- Lets you tune image dimensions, inference steps, guidance scale, and seed (`-1` for a random seed).
+- Provides an interactive Gradio interface and displays the final prompt with generated images.
 
-Key Features
+## Pipeline
 
-* Audio-to-Image Generation
-    * Converts environmental sounds into corresponding visual scenes.
-* Multi-Modal Audio Understanding
-    * Uses Qwen3-Omni to extract semantic information from audio.
-* Two-Stage Prompt Adapter
-    * Converts audio descriptions into concise scene summaries.
-    * Maps scene semantics into visually grounded Stable Diffusion prompts.
-* Stable Diffusion Image Generation
-    * Uses Stable Diffusion v1.5 for image synthesis.
-    * Supports configurable inference steps, guidance scale, resolution, and random seed.
-* Flexible Audio Input
-    * Supports local audio files.
-    * Supports audio input through HTTP/HTTPS URLs.
-* Interactive Web Interface
-    * Built with Gradio.
-    * Integrates audio preprocessing, prompt generation, and image generation into a unified interface.
+1. **Input and validation** — upload a file or provide a URL. Supported extensions: `.mp3`, `.wav`, `.aac`, `.flac`, `.ogg`, `.amr`, `.3gp`, `.3gpp`, `.m4a`.
+2. **Audio captioning** — Qwen3-Omni summarizes the audible scene.
+3. **Prompt adaptation** — Qwen3-Next first compresses the caption into scene semantics, then maps them to a visual prompt.
+4. **Image generation** — Diffusers runs Stable Diffusion v1.5 using the prompt and selected style and parameters.
+5. **Results** — the interface shows the prompt and three image variations; generated files are saved under `outputs/`.
 
-⸻
+## Quick start
 
-System Architecture
+### Requirements
 
-1. Audio Input & Preprocessing
+- Python 3.10 recommended
+- A DashScope API key
+- A CUDA-capable GPU is recommended for local Stable Diffusion generation
 
-The system accepts audio from either:
+### Install
 
-* Local audio files
-* HTTP/HTTPS audio URLs
-
-The preprocessing module performs:
-
-* File format validation
-* File size validation
-* Audio duration checking
-* URL downloading
-* Long-audio trimming
-
-Supported formats include:
-
-.mp3
-.wav
-.aac
-.flac
-.ogg
-.amr
-.3gp
-.3gpp
-.m4a
-
-⸻
-
-2. Audio Captioning
-
-The validated audio is processed by Qwen3-Omni to generate a semantic description of the auditory scene.
-
-Conceptually:
-
-Environmental Audio
-        ↓
-Qwen3-Omni
-        ↓
-Audio Semantic Description
-
-For example:
-
-Input:
-Birds singing in a forest
-Output:
-A natural outdoor scene with birds singing among trees.
-
-⸻
-
-3. Two-Stage Prompt Adapter
-
-A two-stage LLM-based Prompt Adapter is designed to bridge the gap between audio semantics and visual generation prompts.
-
-Stage 1 — Semantic Compression
-
-The audio description is transformed into a concise scene summary.
-
-Audio Description
-        ↓
-Semantic Compression
-        ↓
-Concise Scene Summary
-
-The purpose is to remove unnecessary audio-specific information while preserving the key environmental semantics.
-
-Stage 2 — Visual Mapping
-
-The scene summary is transformed into a Stable Diffusion-oriented visual prompt.
-
-Scene Summary
-      ↓
-Visual Mapping
-      ↓
-Visual Generation Prompt
-
-The generated prompt focuses on:
-
-* Main subject
-* Environment
-* Atmosphere
-* Lighting
-* Visual details
-
-This design helps reduce the semantic gap between auditory descriptions and visual representations.
-
-⸻
-
-Image Generation
-
-The project uses:
-
-Stable Diffusion v1.5
-
-with the Hugging Face Diffusers library.
-
-Default generation parameters:
-
-Inference Steps: 30
-Guidance Scale: 7.5
-Resolution: 512 × 512
-
-The system also supports:
-
-* Custom image width
-* Custom image height
-* Custom inference steps
-* Custom guidance scale
-* Random seed
-* Reproducible image generation
-
-⸻
-
-Installation
-
-1. Clone the repository
-
-git clone https://github.com/YOUR_USERNAME/audio-driven-image-generation.git
+```bash
+git clone https://github.com/mw627/audio-driven-image-generation.git
 cd audio-driven-image-generation
-
-2. Create a Python environment
-
-Python 3.10 is recommended.
 
 conda create -n audio2img python=3.10
 conda activate audio2img
-
-3. Install dependencies
-
 pip install -r requirements.txt
+```
 
-⸻
+### Configure API access
 
-API Configuration
+Set the environment variable before starting the application:
 
-The project uses DashScope-compatible APIs for multimodal audio understanding and LLM-based prompt adaptation.
-
-Create a .env file:
-
-DASHSCOPE_API_KEY=your_api_key_here
-
-Alternatively, configure the environment variable directly:
-
+```bash
 export DASHSCOPE_API_KEY="your_api_key_here"
+```
 
-Do not commit your API key to GitHub.
+Alternatively, copy `.env.example` to `.env` and set your key there if your environment loads `.env` variables. **Never commit a real API key.**
 
-⸻
+### Run
 
-Model Requirements
-
-The system uses:
-
-Audio Captioning
-
-Qwen3-Omni
-
-Prompt Adaptation
-
-Qwen3-Next
-
-Image Generation
-
-Stable Diffusion v1.5
-
-The Stable Diffusion model is downloaded automatically through Diffusers when required.
-
-Large model weights and local model caches should not be committed to this repository.
-
-⸻
-
-Running the Application
-
-Start the Gradio application:
-
+```bash
 python app.py
+```
 
-The interface will be available at:
+Open [http://localhost:7860](http://localhost:7860) in your browser. On a remote machine, use the appropriate port forwarding to reach the Gradio interface.
 
-http://localhost:7860
+## Configuration
 
-For a remote GPU server, you can access the Gradio interface through the corresponding port forwarding or server URL.
+Default image generation settings are 512 × 512 pixels, 30 inference steps, and guidance scale 7.5. The interface allows width and height from 256 to 768 pixels, 10–50 steps, and guidance scale from 1 to 15. Enter a fixed seed to make generation repeatable; use `-1` to choose a random seed.
 
-⸻
+The audio validator enforces a 10 MB maximum. Model identifiers and supported extensions are defined in `config/settings.py`.
 
-Web Interface
+## Project structure
 
-The web interface provides:
+```text
+audio-driven-image-generation/
+├── app.py                         # Gradio interface and pipeline orchestration
+├── config/settings.py             # Models, API endpoints, and audio settings
+├── services/
+│   ├── captioner.py                # Audio captioning
+│   ├── prompt_adapter_double.py    # Two-stage prompt adaptation
+│   └── image_generator.py          # Stable Diffusion generation
+├── utils/audio_check1.py           # Audio input validation and preprocessing
+├── outputs/                        # Generated images
+├── .env.example                    # API key template
+└── requirements.txt
+```
 
-Input
+## Models and technologies
 
-* Local audio upload
-* Audio URL input
+| Stage | Technology |
+| --- | --- |
+| Audio captioning | Qwen3-Omni (`qwen3-omni-30b-a3b-captioner`) |
+| Prompt adaptation | Qwen3-Next (`qwen3-next-80b-a3b-instruct`) |
+| Image generation | Stable Diffusion v1.5 via Hugging Face Diffusers |
+| Interface | Gradio |
+| API provider | DashScope compatible API |
 
-Generation Parameters
+## Notes and limitations
 
-* Inference steps
-* Guidance scale
-* Image width
-* Image height
-* Random seed
+- Image quality and audio-visual alignment depend on the caption and prompt generated by the language models.
+- Overlapping or ambiguous sounds can lead to incomplete scene descriptions.
+- Stable Diffusion can produce plausible images that do not fully match the source audio.
+- The full workflow requires remote multimodal and LLM API calls, plus local image generation resources. The model weights may be downloaded by Diffusers on first use.
+- Keep API credentials private and avoid committing model weights, local caches, or generated outputs unless intended.
 
-Output
+## 中文说明
 
-* Generated Stable Diffusion prompt
-* Generated image
+这是一个将环境音频转化为视觉场景的端到端应用。用户上传音频文件或提供音频 URL 后，系统依次调用 Qwen3-Omni 生成音频描述、使用 Qwen3-Next 两阶段提示词适配器提炼场景并生成图像提示词，最后通过 Stable Diffusion v1.5 生成三张图片。Gradio 界面支持写实、油画、水彩、动漫和素描风格，并可调整尺寸、推理步数、引导强度和随机种子。
 
-⸻
+安装与运行步骤见上方 [Quick start](#quick-start)。生成图片保存在 `outputs/`。当前效果受音频描述准确性、场景复杂度和扩散模型能力影响；本项目适合用于多模态生成流程演示与作品集展示。
 
-Example
+## License
 
-Audio
-  ↓
-Rain falling in a forest
-  ↓
-Audio Understanding
-  ↓
-Scene Summary
-  ↓
-A quiet forest during rainfall
-  ↓
-Visual Prompt
-  ↓
-Stable Diffusion
-  ↓
-Generated Forest Image
-
-Example results can be found in:
-
-assets/examples/
-
-⸻
-
-Technologies
-
-Component	Technology
-Programming Language	Python
-Audio Understanding	Qwen3-Omni
-Prompt Adaptation	Qwen3-Next
-Image Generation	Stable Diffusion v1.5
-Diffusion Framework	Hugging Face Diffusers
-Web Interface	Gradio
-API	DashScope
-Deep Learning	PyTorch
-
-⸻
-
-Limitations
-
-The current system has several limitations:
-
-1. Audio-to-image semantic alignment
-    * The generated image depends on the quality of the audio understanding and prompt adaptation stages.
-2. Ambiguous audio scenes
-    * Complex or overlapping sounds may lead to incomplete or ambiguous scene descriptions.
-3. Visual generation limitations
-    * Stable Diffusion may generate visually plausible scenes that do not perfectly correspond to the original audio.
-4. Inference cost
-    * The complete pipeline requires both multimodal LLM inference and diffusion-based image generation.
-5. Hardware requirements
-    * Local image generation benefits from a CUDA-enabled GPU with sufficient VRAM.
-
-⸻
-
-Future Work
-
-Potential improvements include:
-
-* More accurate audio-visual semantic alignment
-* Multi-event audio scene decomposition
-* Temporal audio analysis
-* Audio-conditioned diffusion models
-* Improved prompt optimization
-* Fine-tuning on paired audio-image datasets
-* Quantized model inference for lower GPU memory usage
-* More controllable image generation
-* Objective evaluation of audio-image semantic consistency
-
-⸻
-
-License
-
-This project is intended for academic and research purposes.
-
-See LICENSE for details.
+See [LICENSE](LICENSE) for license terms.
